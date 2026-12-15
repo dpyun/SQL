@@ -1,1 +1,73 @@
-With PaRameter
+
+
+
+With Parameter AS
+( SELECT UTC_DATE() as Set_Date),
+
+Inventory AS 
+(
+SELECT
+
+CUST_CD as customer,
+DATE_ADD(CAST(RAW_DT as Date), INTERVAL 1 DAY) as evt_dt,               // Inventory data is based on day_end inventory, so adding one day to use next day starting inventory
+LOCATION_CD as port,
+Trans_Type as tp_type,
+REGN_CD as region,
+SUM(CAST(STATUS_COUNT AS INTEGER)) as rns                               // RNS is internally in use inventory
+
+from rpt_daily_summary                                                  // original raw data file saved at server (Azure Data Storage Lake)
+
+WHERE CAST(EVT_DT AS DATE) >= (SELECT BASE_DT From Parameter)
+and Status = 'RNS'
+
+Group by
+  CUST_CD,
+  DATE_ADD(CAST(RAW_DT as Date), INTERVAL 1 DAY),
+  LOCATION_CD
+  Trans_Type,
+  REGN_CD
+)
+
+Performance AS
+(
+Select
+
+CUST_CD as customer,
+CAST(RAW_DT as Date) as evt_dt,               
+LOCATION_CD as port,
+Trans_Type as tp_type,
+REGN_CD as region,
+SUM(CAST(STATUS_COUNT AS INTEGER)) as rns   
+
+WHERE CAST(EVT_DT AS DATE) >= (SELECT BASE_DT From Parameter)
+and Status = 'Actual'
+
+Group by
+  CUST_CD,
+  DATE_ADD(CAST(RAW_DT as Date), INTERVAL 1 DAY),
+  LOCATION_CD
+  Trans_Type,
+  REGN_CD
+)
+
+Combined_Table AS (
+Select
+ x.EVT_DT,
+ x.customer,
+ x.port,
+ x.tp_Type,
+ x.region,
+ x.rns,
+ y.actual
+
+from RNS x
+
+LEFT JOIN Shipment y ON
+x.customer = y.customer
+x.evt_dt = y.evt_dt
+x.port = y.port
+x.tp_type = y.tp_type
+x.region = y.region
+)
+
+select * from combined_table
