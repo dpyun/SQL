@@ -1,5 +1,9 @@
+// This is the sample query to show my SQL performance skills, and absolutely different from actual query in use.
 
-
+// The purpose of SQL Query organization for Performance Flow Summary is :
+// (1) Customized Timeline Table to minimize full data is needed
+// (2) By arranging data by timeline with independent columns from consolidated by Status, easy to draw as visualization chart
+// (3) Auto-Refresh data by daily for data analysis
 
 With Parameter AS
 ( SELECT UTC_DATE() as Set_Date),
